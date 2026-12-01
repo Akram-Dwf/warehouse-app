@@ -110,10 +110,17 @@
             <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-600/30 rounded-full blur-[120px] glow-orb"></div>
             <div class="absolute bottom-[-10%] right-[-10%] w-80 h-80 bg-purple-600/20 rounded-full blur-[100px] glow-orb" style="animation-delay: 2s;"></div>
             
+            <a href="{{ url('/') }}" class="absolute top-8 left-8 z-20 inline-flex items-center gap-2.5 text-white/90 hover:text-white transition group">
+                <span class="p-2 rounded-xl bg-white/10 border border-white/15 group-hover:bg-white/20 transition">
+                    <i class="fas fa-boxes text-blue-400 text-lg"></i>
+                </span>
+                <span class="font-extrabold text-xl tracking-wide">INVENTRA</span>
+            </a>
+
             <div class="relative z-10 text-center px-8 hero-content">
-                <div class="inline-block p-8 rounded-3xl bg-white/5 backdrop-blur-md border border-white/10 mb-10 shadow-2xl hover:bg-white/10 transition-all duration-500">
+                <a href="{{ url('/') }}" title="Kembali ke Beranda" class="inline-block p-8 rounded-3xl bg-white/5 backdrop-blur-md border border-white/10 mb-10 shadow-2xl hover:bg-white/10 hover:scale-105 transition-all duration-500">
                     <i class="fas fa-boxes text-8xl text-blue-400"></i>
-                </div>
+                </a>
                 
                 <h1 class="text-6xl font-extrabold mb-6 tracking-tight leading-tight">
                     Sistem Gudang <br> 
