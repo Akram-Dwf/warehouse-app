@@ -26,6 +26,11 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
+        if ($request->user()->isDemoAccount()) {
+            return Redirect::route('profile.edit')
+                ->with('error', 'Akun demo tidak dapat diubah email atau profilnya.');
+        }
+
         $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
@@ -42,6 +47,11 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        if ($request->user()->isDemoAccount()) {
+            return Redirect::route('profile.edit')
+                ->with('error', 'Akun demo tidak dapat dihapus.');
+        }
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);

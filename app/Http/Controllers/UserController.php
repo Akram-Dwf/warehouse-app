@@ -36,6 +36,11 @@ class UserController extends Controller
             return redirect()->back()->with('success', 'Akun ' . $user->name . ' berhasil disetujui!');
         }
 
+        if ($user->isDemoAccount()) {
+            return redirect()->route('users.index')
+                ->with('error', 'Akun demo (' . $user->email . ') dikunci dan tidak dapat diubah.');
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
@@ -85,6 +90,10 @@ class UserController extends Controller
     {
         if ($user->id == Auth::id()) {
             return redirect()->back()->with('error', 'Anda tidak bisa menghapus akun sendiri!');
+        }
+
+        if ($user->isDemoAccount()) {
+            return redirect()->back()->with('error', 'Akun demo (' . $user->email . ') dikunci dan tidak dapat dihapus.');
         }
 
         $hasRestocks = \App\Models\Restock::where('user_id', $user->id)

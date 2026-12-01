@@ -26,11 +26,13 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
 
             if (!app()->runningInConsole()) {
-                $flagFile = storage_path('framework/.migrated');
+                $flagFile = storage_path('framework/.migrated_v2');
                 if (!file_exists($flagFile)) {
                     try {
                         if (!Schema::hasTable('sessions') || !Schema::hasTable('users')) {
                             Artisan::call('migrate', ['--force' => true]);
+                        }
+                        if (!\App\Models\Category::exists() || !\App\Models\User::exists()) {
                             Artisan::call('db:seed', ['--force' => true]);
                         }
                         @file_put_contents($flagFile, now()->toIso8601String());

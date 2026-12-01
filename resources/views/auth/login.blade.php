@@ -67,7 +67,50 @@
             </div>
         </div>
 
-        <div class="text-center mt-6">
+        <div class="mt-6 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+            <div class="flex items-center justify-between mb-2.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+                    <i class="fas fa-key"></i> Demo Accounts (1-Click Fill)
+                </p>
+                <span class="text-[11px] text-blue-600 font-mono">pw: password</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="fillDemo('admin@gudang.com', 'password')"
+                        class="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-blue-200 hover:border-blue-500 hover:bg-blue-50 text-left transition shadow-sm">
+                    <div>
+                        <span class="block text-xs font-bold text-blue-700">Admin</span>
+                        <span class="block text-[10px] text-gray-500 truncate">Full Access</span>
+                    </div>
+                    <i class="fas fa-user-shield text-blue-500 text-xs"></i>
+                </button>
+                <button type="button" onclick="fillDemo('manager@gudang.com', 'password')"
+                        class="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-purple-200 hover:border-purple-500 hover:bg-purple-50 text-left transition shadow-sm">
+                    <div>
+                        <span class="block text-xs font-bold text-purple-700">Manager</span>
+                        <span class="block text-[10px] text-gray-500 truncate">Approval & PO</span>
+                    </div>
+                    <i class="fas fa-user-tie text-purple-500 text-xs"></i>
+                </button>
+                <button type="button" onclick="fillDemo('staff@gudang.com', 'password')"
+                        class="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-gray-200 hover:border-gray-500 hover:bg-gray-50 text-left transition shadow-sm">
+                    <div>
+                        <span class="block text-xs font-bold text-gray-700">Staff</span>
+                        <span class="block text-[10px] text-gray-500 truncate">Input Transaksi</span>
+                    </div>
+                    <i class="fas fa-dolly text-gray-500 text-xs"></i>
+                </button>
+                <button type="button" onclick="fillDemo('supplier@pt.com', 'password')"
+                        class="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-amber-200 hover:border-amber-500 hover:bg-amber-50 text-left transition shadow-sm">
+                    <div>
+                        <span class="block text-xs font-bold text-amber-700">Supplier</span>
+                        <span class="block text-[10px] text-gray-500 truncate">Konfirmasi PO</span>
+                    </div>
+                    <i class="fas fa-truck-loading text-amber-500 text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="text-center mt-5">
             <p class="text-sm text-gray-600">
                 Belum punya akun Supplier? 
                 <a href="{{ route('register') }}" class="font-bold text-blue-600 hover:text-blue-500">
@@ -76,4 +119,12 @@
             </p>
         </div>
     </form>
+
+    <script>
+        function fillDemo(email, password) {
+            document.getElementById('email').value = email;
+            document.getElementById('password').value = password;
+            document.getElementById('email').focus();
+        }
+    </script>
 </x-guest-layout>

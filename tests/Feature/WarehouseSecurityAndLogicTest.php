@@ -178,4 +178,37 @@ class WarehouseSecurityAndLogicTest extends TestCase
 
         $this->assertDatabaseHas('users', ['id' => $supplier->id]);
     }
+
+    public function test_demo_accounts_cannot_be_modified_or_deleted(): void
+    {
+        $this->seed();
+
+        $admin = User::where('email', 'admin@gudang.com')->firstOrFail();
+        $manager = User::where('email', 'manager@gudang.com')->firstOrFail();
+
+        // Demo data seeded properly
+        $this->assertGreaterThanOrEqual(8, Product::count());
+        $this->assertGreaterThanOrEqual(3, Transaction::count());
+        $this->assertGreaterThanOrEqual(3, Restock::count());
+
+        // Cannot update password on demo account
+        $this->actingAs($admin)
+            ->put(route('password.update'), [
+                'current_password' => 'password',
+                'password' => 'new-secret-password',
+                'password_confirmation' => 'new-secret-password',
+            ])
+            ->assertSessionHas('error');
+
+        // Cannot delete demo account via profile or admin users panel
+        $this->actingAs($admin)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['email' => 'admin@gudang.com']);
+
+        $this->actingAs($admin)
+            ->delete(route('users.destroy', $manager))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['email' => 'manager@gudang.com']);
+    }
 }

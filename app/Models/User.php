@@ -48,4 +48,19 @@ class User extends Authenticatable
             'is_approved' => 'boolean',
         ];
     }
+
+    /**
+     * Daftar email akun demo yang diproteksi agar tidak diubah/dihapus pengunjung.
+     */
+    public const DEMO_EMAILS = [
+        'admin@gudang.com',
+        'manager@gudang.com',
+        'staff@gudang.com',
+        'supplier@pt.com',
+    ];
+
+    public function isDemoAccount(): bool
+    {
+        return in_array(strtolower((string) $this->email), self::DEMO_EMAILS, true);
+    }
 }
