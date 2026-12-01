@@ -67,8 +67,11 @@ class TransactionController extends Controller
         $suppliers = User::where('role', 'supplier')->get();
 
         $restock = null;
-        if ($request->has('restock_id')) {
-            $restock = Restock::with('products')->find($request->restock_id);
+        if ($request->filled('restock_id')) {
+            $restock = Restock::with('products')
+                ->where('status', 'received')
+                ->doesntHave('transaction')
+                ->find($request->restock_id);
         }
 
         return view('transactions.create', compact('products', 'suppliers', 'restock'));
@@ -92,9 +95,31 @@ class TransactionController extends Controller
         try {
             DB::beginTransaction();
 
+            if (!empty($validated['restock_id'])) {
+                if ($validated['type'] !== 'incoming') {
+                    throw new \Exception('Transaksi dari Restock Order harus bertipe Barang Masuk (incoming).');
+                }
+
+                $restock = Restock::where('id', $validated['restock_id'])->lockForUpdate()->first();
+                if (!$restock || $restock->status !== 'received') {
+                    throw new \Exception('Restock Order belum berstatus diterima (received).');
+                }
+                if ($restock->transaction()->exists()) {
+                    throw new \Exception('Restock Order ini sudah diproses menjadi transaksi.');
+                }
+            }
+
             $today = date('Ymd');
-            $count = Transaction::whereDate('created_at', today())->count() + 1;
-            $refNumber = 'TRX-' . $today . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+            $prefix = 'TRX-' . $today . '-';
+            $lastTransaction = Transaction::where('reference_number', 'like', $prefix . '%')
+                ->orderByDesc('reference_number')
+                ->lockForUpdate()
+                ->first();
+
+            $nextSeq = $lastTransaction
+                ? ((int) substr($lastTransaction->reference_number, strlen($prefix))) + 1
+                : 1;
+            $refNumber = $prefix . str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
 
             $transaction = Transaction::create([
                 'reference_number' => $refNumber,
@@ -105,14 +130,19 @@ class TransactionController extends Controller
                 'customer_name' => $validated['type'] == 'outgoing' ? $validated['customer_name'] : null,
                 'restock_id' => $validated['restock_id'] ?? null,
                 'status' => 'pending',
-                'notes' => $validated['notes'],
+                'notes' => $validated['notes'] ?? null,
             ]);
 
+            $attachData = [];
             foreach ($validated['products'] as $item) {
-                $transaction->products()->attach($item['id'], [
-                    'quantity' => $item['quantity']
-                ]);
+                if (isset($attachData[$item['id']])) {
+                    $attachData[$item['id']]['quantity'] += $item['quantity'];
+                } else {
+                    $attachData[$item['id']] = ['quantity' => $item['quantity']];
+                }
             }
+
+            $transaction->products()->attach($attachData);
 
             DB::commit();
 
@@ -162,10 +192,17 @@ class TransactionController extends Controller
     public function update(Request $request, Transaction $transaction)
     {
         if ($request->has('status')) {
+            if (!in_array(Auth::user()->role, ['admin', 'manager'])) {
+                abort(403, 'Akses Ditolak! Hanya Admin atau Manager yang dapat memproses persetujuan transaksi.');
+            }
             return $this->processApproval($request, $transaction);
         }
 
-        // --- LOGIKA EDIT DATA (Staff) ---
+        // --- LOGIKA EDIT DATA (Staff / Admin / Manager) ---
+        $user = Auth::user();
+        if ($user->role == 'staff' && $transaction->user_id !== $user->id) {
+            abort(403, 'Akses Ditolak! Anda tidak memiliki izin mengedit transaksi orang lain.');
+        }
 
         if ($transaction->status !== 'pending') {
             return redirect()->back()->with('error', 'Gagal! Transaksi sudah diproses.');
@@ -182,7 +219,7 @@ class TransactionController extends Controller
             DB::beginTransaction();
 
             $transaction->update([
-                'notes' => $validated['notes']
+                'notes' => $validated['notes'] ?? null
             ]);
 
             $syncData = [];
@@ -210,38 +247,58 @@ class TransactionController extends Controller
     }
 
     /**
-     * Helper method untuk memisahkan logika Approval (Manager)
+     * Helper method untuk memisahkan logika Approval (Manager / Admin)
      */
     private function processApproval(Request $request, Transaction $transaction)
     {
-        $request->validate(['status' => 'required|in:approved,rejected']);
-
-        if ($transaction->status !== 'pending') {
-            return redirect()->back()->with('error', 'Transaksi ini sudah diproses sebelumnya.');
+        if (!in_array(Auth::user()->role, ['admin', 'manager'])) {
+            abort(403, 'Akses Ditolak! Hanya Admin atau Manager yang dapat memproses persetujuan transaksi.');
         }
+
+        $request->validate(['status' => 'required|in:approved,rejected']);
 
         try {
             DB::beginTransaction();
 
+            $lockedTransaction = Transaction::with('products')
+                ->where('id', $transaction->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$lockedTransaction || $lockedTransaction->status !== 'pending') {
+                DB::rollBack();
+                return redirect()->back()->with('error', 'Transaksi ini sudah diproses sebelumnya.');
+            }
+
             if ($request->status == 'approved') {
-                foreach ($transaction->products as $product) {
-                    $qty = $product->pivot->quantity;
-                    if ($transaction->type == 'incoming') {
-                        $product->increment('stock', $qty);
+                // Akumulasi quantity per product ID untuk antisipasi duplikat baris pivot
+                $qtyByProduct = [];
+                foreach ($lockedTransaction->products as $product) {
+                    $qtyByProduct[$product->id] = ($qtyByProduct[$product->id] ?? 0) + $product->pivot->quantity;
+                }
+
+                foreach ($qtyByProduct as $productId => $qty) {
+                    $lockedProduct = Product::where('id', $productId)->lockForUpdate()->first();
+                    if (!$lockedProduct) {
+                        throw new \Exception('Produk tidak ditemukan.');
+                    }
+
+                    if ($lockedTransaction->type == 'incoming') {
+                        $lockedProduct->increment('stock', $qty);
                     } else {
-                        if ($product->stock < $qty) {
-                            throw new \Exception("Stok '{$product->name}' tidak cukup! Sisa: {$product->stock}");
+                        if ($lockedProduct->stock < $qty) {
+                            throw new \Exception("Stok '{$lockedProduct->name}' tidak cukup! Sisa: {$lockedProduct->stock}");
                         }
-                        $product->decrement('stock', $qty);
+                        $lockedProduct->decrement('stock', $qty);
                     }
                 }
             }
 
-            $transaction->update(['status' => $request->status]);
+            $lockedTransaction->update(['status' => $request->status]);
             DB::commit();
             
             $statusMsg = $request->status == 'approved' ? 'Disetujui' : 'Ditolak';
-            return redirect()->route('transactions.show', $transaction)
+            return redirect()->route('transactions.show', $lockedTransaction)
                 ->with('success', 'Status transaksi berhasil diperbarui: ' . $statusMsg);
 
         } catch (\Exception $e) {

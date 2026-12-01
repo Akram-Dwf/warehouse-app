@@ -152,6 +152,10 @@
             </div>
 
             <div class="mt-3 space-y-1 px-2">
+                <x-responsive-nav-link :href="route('profile.edit')" class="text-blue-200 hover:text-white hover:bg-blue-800 rounded-md">
+                    {{ __('Profile') }}
+                </x-responsive-nav-link>
+
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <x-responsive-nav-link :href="route('logout')"

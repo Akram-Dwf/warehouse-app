@@ -15,47 +15,57 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // 1. Akun Admin (Akses Penuh)
-        User::create([
-            'name' => 'Administrator',
-            'email' => 'admin@gudang.com',
-            'role' => 'admin',
-            'password' => Hash::make('password'),
-            'is_approved' => true,
-        ]);
+        User::firstOrCreate(
+            ['email' => 'admin@gudang.com'],
+            [
+                'name' => 'Administrator',
+                'role' => 'admin',
+                'password' => Hash::make('password'),
+                'is_approved' => true,
+            ]
+        );
 
         // 2. Akun Warehouse Manager (Kepala Gudang)
-        User::create([
-            'name' => 'Manager Gudang',
-            'email' => 'manager@gudang.com',
-            'role' => 'manager',
-            'password' => Hash::make('password'),
-            'is_approved' => true,
-        ]);
+        User::firstOrCreate(
+            ['email' => 'manager@gudang.com'],
+            [
+                'name' => 'Manager Gudang',
+                'role' => 'manager',
+                'password' => Hash::make('password'),
+                'is_approved' => true,
+            ]
+        );
 
         // 3. Akun Staff Gudang (Pekerja)
-        User::create([
-            'name' => 'Staff Gudang 1',
-            'email' => 'staff@gudang.com',
-            'role' => 'staff',
-            'password' => Hash::make('password'),
-            'is_approved' => true,
-        ]);
+        User::firstOrCreate(
+            ['email' => 'staff@gudang.com'],
+            [
+                'name' => 'Staff Gudang 1',
+                'role' => 'staff',
+                'password' => Hash::make('password'),
+                'is_approved' => true,
+            ]
+        );
 
-        User::create([
-            'name' => 'Staff Gudang 2',
-            'email' => 'staff2@gudang.com',
-            'role' => 'staff',
-            'password' => Hash::make('password'),
-            'is_approved' => true,
-        ]);
+        User::firstOrCreate(
+            ['email' => 'staff2@gudang.com'],
+            [
+                'name' => 'Staff Gudang 2',
+                'role' => 'staff',
+                'password' => Hash::make('password'),
+                'is_approved' => true,
+            ]
+        );
 
         // 4. Akun Supplier (Contoh Mitra)
-        User::create([
-            'name' => 'PT Supplier Jaya',
-            'email' => 'supplier@pt.com',
-            'role' => 'supplier',
-            'password' => Hash::make('password'),
-            'is_approved' => true,
-        ]);
+        User::firstOrCreate(
+            ['email' => 'supplier@pt.com'],
+            [
+                'name' => 'PT Supplier Jaya',
+                'role' => 'supplier',
+                'password' => Hash::make('password'),
+                'is_approved' => true,
+            ]
+        );
     }
 }

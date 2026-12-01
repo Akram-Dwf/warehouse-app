@@ -22,6 +22,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     // Master Data: Kategori (Admin & Manager)
     Route::resource('categories', \App\Http\Controllers\CategoryController::class)
+        ->except(['show'])
         ->middleware('role:admin|manager');
     // Master Data: Produk (Admin & Manager)
     Route::resource('products', ProductController::class)
@@ -31,9 +32,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin|manager|staff');
     // Restock (Admin, Manager & Supplier)
     Route::resource('restocks', RestockController::class)
+        ->only(['index', 'create', 'store', 'show', 'update'])
         ->middleware('role:admin|manager|supplier');
     // Manajemen User (Hanya Admin)
     Route::resource('users', UserController::class)
+        ->except(['show'])
         ->middleware('role:admin');
 });
 

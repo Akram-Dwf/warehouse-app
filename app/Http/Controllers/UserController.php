@@ -87,6 +87,14 @@ class UserController extends Controller
             return redirect()->back()->with('error', 'Anda tidak bisa menghapus akun sendiri!');
         }
 
+        $hasRestocks = \App\Models\Restock::where('user_id', $user->id)
+            ->orWhere('supplier_id', $user->id)
+            ->exists();
+
+        if ($hasRestocks) {
+            return redirect()->back()->with('error', 'Gagal hapus! Pengguna ini masih terkait dengan data Restock Order.');
+        }
+
         $user->delete();
 
         return redirect()->back()->with('success', 'Akun berhasil dihapus/ditolak.');

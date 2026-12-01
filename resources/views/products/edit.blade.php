@@ -12,6 +12,17 @@
             <div class="bg-white overflow-hidden shadow-lg sm:rounded-lg border-t-4 border-blue-600">
                 <div class="p-8 text-gray-900">
 
+                    @if ($errors->any())
+                        <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+                            <p class="font-bold mb-1">Periksa kembali input Anda:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
                     <div class="mb-8 border-b border-gray-100 pb-4 flex justify-between items-center">
                         <div>
                             <h3 class="text-lg font-bold text-gray-800">Edit: {{ $product->name }}</h3>

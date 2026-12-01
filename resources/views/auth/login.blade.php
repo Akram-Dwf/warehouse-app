@@ -6,6 +6,12 @@
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    @if (session('success'))
+        <div class="mb-4 rounded-md bg-green-50 border border-green-200 p-4 text-sm text-green-700 font-medium">
+            {{ session('success') }}
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}" class="space-y-6">
         @csrf
 
@@ -16,7 +22,7 @@
                     <i class="far fa-envelope text-gray-400"></i>
                 </div>
                 <input id="email" class="block w-full pl-10 rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-3" 
-                       type="email" name="email" :value="old('email')" required autofocus autocomplete="username" placeholder="nama@email.com" />
+                       type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="nama@email.com" />
             </div>
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>

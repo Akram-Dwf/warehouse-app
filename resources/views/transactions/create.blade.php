@@ -12,6 +12,17 @@
             <div class="bg-white overflow-hidden shadow-lg sm:rounded-lg border-t-4 border-blue-600">
                 <div class="p-8 text-gray-900">
 
+                    @if ($errors->any())
+                        <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+                            <p class="font-bold mb-1">Periksa kembali input Anda:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
                     @if($restock)
                         <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-8 rounded-r-lg flex items-start gap-3">
                             <i class="fas fa-info-circle text-blue-500 mt-1"></i>
@@ -216,7 +227,7 @@
                             <input type="number" name="products[${rowCount}][quantity]" min="1" value="1" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm font-bold text-center" required>
                         </td>
                         <td class="px-4 py-2 text-center">
-                            <button type="button" class="text-red-400 hover:text-red-600 p-2 rounded-full hover:bg-red-50 transition remove-row" onclick="this.closest('tr').remove()">
+                            <button type="button" class="text-red-400 hover:text-red-600 p-2 rounded-full hover:bg-red-50 transition remove-row">
                                 <i class="fas fa-trash-alt"></i>
                             </button>
                         </td>
@@ -227,12 +238,19 @@
                 rowCount++;
             });
 
-            document.querySelectorAll('.remove-row').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    if (document.querySelectorAll('.product-row').length > 1) {
-                        this.closest('tr').remove();
-                    }
-                });
+            document.getElementById('product_list').addEventListener('click', function(e) {
+                const btn = e.target.closest('.remove-row');
+                if (!btn || btn.disabled) return;
+                if (document.querySelectorAll('.product-row').length > 1) {
+                    btn.closest('tr').remove();
+                } else {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Tidak Bisa Dihapus',
+                        text: 'Transaksi harus memiliki minimal satu produk.',
+                        confirmButtonColor: '#f59e0b'
+                    });
+                }
             });
         });
     </script>

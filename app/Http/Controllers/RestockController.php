@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class RestockController extends Controller
 {
@@ -33,6 +34,10 @@ class RestockController extends Controller
      */
     public function create()
     {
+        if (!in_array(Auth::user()->role, ['admin', 'manager'])) {
+            abort(403, 'Akses Ditolak! Hanya Admin atau Manager yang dapat membuat Restock Order.');
+        }
+
         $products = Product::all();
         
         $suppliers = User::where('role', 'supplier')->get();
@@ -45,8 +50,15 @@ class RestockController extends Controller
      */
     public function store(Request $request)
     {
+        if (!in_array(Auth::user()->role, ['admin', 'manager'])) {
+            abort(403, 'Akses Ditolak! Hanya Admin atau Manager yang dapat membuat Restock Order.');
+        }
+
         $validated = $request->validate([
-            'supplier_id' => 'required|exists:users,id',
+            'supplier_id' => [
+                'required',
+                Rule::exists('users', 'id')->where('role', 'supplier'),
+            ],
             'date' => 'required|date',
             'expected_delivery_date' => 'nullable|date|after_or_equal:date',
             'notes' => 'nullable|string',
@@ -59,24 +71,37 @@ class RestockController extends Controller
             DB::beginTransaction();
 
             $today = date('Ymd');
-            $count = Restock::whereDate('created_at', today())->count() + 1;
-            $poNumber = 'PO-' . $today . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+            $prefix = 'PO-' . $today . '-';
+            $lastRestock = Restock::where('po_number', 'like', $prefix . '%')
+                ->orderByDesc('po_number')
+                ->lockForUpdate()
+                ->first();
+
+            $nextSeq = $lastRestock
+                ? ((int) substr($lastRestock->po_number, strlen($prefix))) + 1
+                : 1;
+            $poNumber = $prefix . str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
 
             $restock = Restock::create([
                 'po_number' => $poNumber,
                 'user_id' => Auth::id(),
                 'supplier_id' => $validated['supplier_id'],
                 'date' => $validated['date'],
-                'expected_delivery_date' => $validated['expected_delivery_date'],
+                'expected_delivery_date' => $validated['expected_delivery_date'] ?? null,
                 'status' => 'pending',
-                'notes' => $validated['notes'],
+                'notes' => $validated['notes'] ?? null,
             ]);
 
+            $attachData = [];
             foreach ($validated['products'] as $item) {
-                $restock->products()->attach($item['id'], [
-                    'quantity' => $item['quantity']
-                ]);
+                if (isset($attachData[$item['id']])) {
+                    $attachData[$item['id']]['quantity'] += $item['quantity'];
+                } else {
+                    $attachData[$item['id']] = ['quantity' => $item['quantity']];
+                }
             }
+
+            $restock->products()->attach($attachData);
 
             DB::commit();
 
@@ -96,6 +121,11 @@ class RestockController extends Controller
      */
     public function show(Restock $restock)
     {
+        $user = Auth::user();
+        if ($user->role == 'supplier' && $restock->supplier_id !== $user->id) {
+            abort(403, 'Akses Ditolak! Anda tidak memiliki izin melihat pesanan supplier lain.');
+        }
+
         $restock->load(['products', 'user', 'supplier']);
         
         return view('restocks.show', compact('restock'));
@@ -106,10 +136,17 @@ class RestockController extends Controller
      */
     public function update(Request $request, Restock $restock)
     {
+        $request->validate([
+            'status' => 'required|in:confirmed,rejected,in_transit,received',
+        ]);
+
         $user = Auth::user();
         $newStatus = $request->status;
 
         if ($user->role == 'supplier') {
+            if ($restock->supplier_id !== $user->id) {
+                abort(403, 'Akses Ditolak! Anda tidak memiliki izin mengubah pesanan supplier lain.');
+            }
             if ($restock->status != 'pending') {
                 return back()->with('error', 'Pesanan ini sudah diproses.');
             }
@@ -118,6 +155,9 @@ class RestockController extends Controller
             }
         } 
         elseif ($user->role == 'manager' || $user->role == 'admin') {
+            if (!in_array($newStatus, ['in_transit', 'received'])) {
+                return back()->with('error', 'Status tidak valid untuk Admin/Manager.');
+            }
             if ($newStatus == 'in_transit' && $restock->status != 'confirmed') {
                 return back()->with('error', 'Pesanan harus dikonfirmasi supplier dulu.');
             }
